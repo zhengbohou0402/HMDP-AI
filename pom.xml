@@ -99,10 +99,10 @@
             <artifactId>guava</artifactId>
             <version>32.1.2-jre</version>
         </dependency>
-        <!-- Spring AI：OpenAI 兼容客户端，指向 Vertex AI 的 OpenAI 兼容端点（见 com.hmdp.ai.config.VertexAiConfig） -->
+        <!-- Spring AI：复用 @Tool 注解 + ToolCallbacks 抽象（模型调用由 VertexChatClient 直连 Vertex OpenAI 兼容端点） -->
         <dependency>
             <groupId>org.springframework.ai</groupId>
-            <artifactId>spring-ai-starter-model-openai</artifactId>
+            <artifactId>spring-ai-model</artifactId>
         </dependency>
     </dependencies>
 
