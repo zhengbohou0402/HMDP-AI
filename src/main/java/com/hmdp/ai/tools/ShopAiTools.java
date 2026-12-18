@@ -41,6 +41,14 @@ public class ShopAiTools {
         return JSONUtil.toJsonStr(result);
     }
 
+    @Tool(description = "按店名关键字模糊搜索店铺（分页，返回匹配的店铺列表）")
+    public String searchShopsByName(@ToolParam(description = "店铺名称关键字，如「蓝蛙」「咖啡」") String name,
+                                    @ToolParam(description = "页码，从 1 开始", required = false) Integer current) {
+        AiContext.markToolInvoked();
+        Result result = shopService.queryShopByName(name, current == null ? 1 : current);
+        return JSONUtil.toJsonStr(result);
+    }
+
     @Tool(description = "查询所有店铺分类（id 与名称的对应关系）")
     public String listShopTypes() {
         AiContext.markToolInvoked();

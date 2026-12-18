@@ -85,6 +85,14 @@ public class ShopServiceImpl extends ServiceImpl<ShopMapper, Shop> implements IS
     }
 
     @Override
+    public Result queryShopByName(String name, Integer current) {
+        Page<Shop> page = query()
+                .like(StrUtil.isNotBlank(name), "name", name)
+                .page(new Page<>(current == null ? 1 : current, SystemConstants.MAX_PAGE_SIZE));
+        return Result.ok(page.getRecords());
+    }
+
+    @Override
     public Result queryShopByType(Integer typeId, Integer current, Double x, Double y) {
         if(x == null || y == null){
             Page<Shop> page = query()

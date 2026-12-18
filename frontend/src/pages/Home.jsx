@@ -3,11 +3,16 @@ import { useNavigate } from 'react-router-dom'
 import api from '../api.js'
 import { shopEmoji } from '../format.js'
 
+const PAGE_SIZE = 5
+
 export default function Home() {
   const nav = useNavigate()
   const [types, setTypes] = useState([])
   const [activeType, setActiveType] = useState(null)
   const [shops, setShops] = useState([])
+  const [page, setPage] = useState(1)
+  const [hasMore, setHasMore] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
   const [keyword, setKeyword] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -25,11 +30,28 @@ export default function Home() {
     if (activeType == null) return
     setLoading(true)
     setError('')
+    setPage(1)
     api.get('/shop/of/type', { params: { typeId: activeType, current: 1 } })
-      .then((list) => setShops(list || []))
+      .then((list) => { setShops(list || []); setHasMore((list || []).length >= PAGE_SIZE) })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false))
   }, [activeType])
+
+  const loadMore = async () => {
+    if (activeType == null || loadingMore) return
+    setLoadingMore(true)
+    try {
+      const next = page + 1
+      const list = await api.get('/shop/of/type', { params: { typeId: activeType, current: next } })
+      setShops((prev) => [...prev, ...(list || [])])
+      setPage(next)
+      setHasMore((list || []).length >= PAGE_SIZE)
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setLoadingMore(false)
+    }
+  }
 
   const doSearch = async (e) => {
     e?.preventDefault()
@@ -40,6 +62,7 @@ export default function Home() {
     try {
       const list = await api.get('/shop/of/name', { params: { name: kw, current: 1 } })
       setShops(list || [])
+      setHasMore(false)
       setActiveType(null)
     } catch (err) {
       setError(err.message)
@@ -101,6 +124,11 @@ export default function Home() {
           </div>
         </div>
       ))}
+      {!loading && hasMore && (
+        <button className="btn ghost block" onClick={loadMore} disabled={loadingMore}>
+          {loadingMore ? '加载中…' : '加载更多'}
+        </button>
+      )}
     </div>
   )
 }
