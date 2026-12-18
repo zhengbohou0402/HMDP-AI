@@ -14,6 +14,7 @@ import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.aop.framework.AopContext;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.connection.stream.*;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
@@ -22,6 +23,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import jakarta.annotation.PostConstruct;
+import java.nio.charset.StandardCharsets;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.time.Duration;
 import java.util.Collections;
 import java.util.List;
@@ -54,10 +58,23 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
         SECKILL_SCRIPT.setLocation(new ClassPathResource("SECKILL_SCRIPT.lua"));
         SECKILL_SCRIPT.setResultType(Long.class);
     }
+    private static final Logger LOGGER = LoggerFactory.getLogger(VoucherOrderServiceImpl.class);
     private static final ExecutorService SECKILL_ORDER_EXECUTOR = Executors.newSingleThreadExecutor();
 
     @PostConstruct
     private void init(){
+        // 自动创建 Stream 消费组（等价于手工执行 XGROUP CREATE stream.orders g1 0 MKSTREAM），保证首次启动即可消费
+        try {
+            stringRedisTemplate.execute((RedisCallback<Object>) connection -> {
+                connection.streamCommands().xGroupCreate(
+                        "stream.orders".getBytes(StandardCharsets.UTF_8),
+                        "g1", ReadOffset.from("0"), true);
+                return null;
+            });
+            LOGGER.info("Redis Stream 消费组 g1 创建成功");
+        } catch (Exception e) {
+            LOGGER.info("Redis Stream 消费组已存在或创建失败（通常是已存在）: {}", e.getMessage());
+        }
         SECKILL_ORDER_EXECUTOR.submit(new VoucherOrderHandler());
     }
 
