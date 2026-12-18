@@ -4,19 +4,20 @@ spring:
   application:
     name: hmdp
   datasource:
-    driver-class-name: com.mysql.jdbc.Driver
-    url: jdbc:mysql://127.0.0.1:3306/hmdp?useSSL=false&serverTimezone=UTC
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://127.0.0.1:3306/hmdp?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
     username: root
     password: 123456
-  redis:
-    host: localhost
-    port: 6379
-    lettuce:
-      pool:
-        max-active: 10
-        max-idle: 10
-        min-idle: 1
-        time-between-eviction-runs: 10s
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      lettuce:
+        pool:
+          max-active: 10
+          max-idle: 10
+          min-idle: 1
+          time-between-eviction-runs: 10s
   jackson:
     default-property-inclusion: non_null # JSON处理时忽略非空字段
 mybatis-plus:
@@ -24,3 +25,23 @@ mybatis-plus:
 logging:
   level:
     com.hmdp: debug
+
+# ===== AI 改造层配置（Vertex AI / Gemini） =====
+hmdp:
+  ai:
+    vertex:
+      # GCP 项目 ID
+      project-id: ${VERTEX_PROJECT_ID:rag-fist}
+      # Vertex 区域：gemini-4-hydrogen 在 global 端点可用
+      location: ${VERTEX_LOCATION:global}
+      # OpenAI 兼容端点使用的模型名（带 google/ 前缀；已用真实 ADC 实测连通）
+      model: ${VERTEX_MODEL:google/gemini-4-hydrogen}
+      # authorized_user ADC 凭据文件
+      adc-path: ${ADC_PATH:${user.home}/.config/gcloud/application_default_credentials.json}
+      max-tokens: 2048
+      temperature: 0.7
+    chat:
+      # 会话记忆保留的最大消息数
+      memory-max-messages: 20
+      # 回答缓存 TTL（分钟）：非工具类闲聊回答的精确匹配缓存，降低 token 成本
+      answer-cache-ttl-minutes: 30
