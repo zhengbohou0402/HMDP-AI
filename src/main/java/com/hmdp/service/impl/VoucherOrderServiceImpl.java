@@ -159,6 +159,8 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
     public Result seckillVoucher(Long voucherId) {
         Long userId = UserHolder.getUser().getId();
         long orderId = redisIdWorker.nextId("order");
+        // 修复：在投递 Stream 之前就拿到代理，避免异步消费线程先于请求线程读到 null proxy
+        proxy = (IVoucherOrderService) AopContext.currentProxy();
 
         Long result = stringRedisTemplate.execute(
                 SECKILL_SCRIPT,
@@ -174,8 +176,6 @@ public class VoucherOrderServiceImpl extends ServiceImpl<VoucherOrderMapper, Vou
             return Result.fail(r == 1 ? "库存不足" : "不能重复下单");
         }
 
-// 获取代理对象
-        proxy = (IVoucherOrderService) AopContext.currentProxy();
         return Result.ok(orderId);
 
 /*        SeckillVoucher voucher = seckillVoucherService.getById(voucherId);
