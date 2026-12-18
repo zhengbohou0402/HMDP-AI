@@ -6,11 +6,13 @@ import com.hmdp.dto.Result;
 import com.hmdp.entity.ShopType;
 import com.hmdp.mapper.ShopTypeMapper;
 import com.hmdp.service.IShopTypeService;
+import com.hmdp.utils.RedisConstants;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 /**
  * <p>
@@ -32,7 +34,7 @@ public class ShopTypeServiceImpl extends ServiceImpl<ShopTypeMapper, ShopType> i
     @Override
     public Result queryShopType() {
         //Get data from Redis
-        String shopTypeJson = stringRedisTemplate.opsForValue().get("CACHE_SHOP_TYPE_LIST_KEY");
+        String shopTypeJson = stringRedisTemplate.opsForValue().get(RedisConstants.CACHE_SHOP_TYPE_LIST_KEY);
 
         //Check if data exists in Redis
         if(StrUtil.isNotBlank(shopTypeJson)){
@@ -46,7 +48,7 @@ public class ShopTypeServiceImpl extends ServiceImpl<ShopTypeMapper, ShopType> i
         if(shopTypes == null){
             return Result.fail("category not exists");
         }
-        stringRedisTemplate.opsForValue().set("CACHE_SHOP_TYPE_LIST_KEY", JSONUtil.toJsonStr(shopTypes));
+        stringRedisTemplate.opsForValue().set(RedisConstants.CACHE_SHOP_TYPE_LIST_KEY, JSONUtil.toJsonStr(shopTypes), 30, TimeUnit.MINUTES);
         
         return Result.ok(shopTypes);
     }
